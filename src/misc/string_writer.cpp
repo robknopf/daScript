@@ -2,6 +2,7 @@
 #include "daScript/misc/string_writer.h"
 #include "daScript/misc/sysos.h"
 #include "misc/include_fmt.h"
+#include <fmt/compile.h>
 #include "daScript/misc/float2string.h"
 
 #include <stdarg.h>
@@ -16,10 +17,10 @@ namespace das {
 
     // string writer
 
-    template <typename TT>
-    StringWriter & StringWriter::format(const char * format, TT value) {
+    template <typename Fmt, typename TT>
+    StringWriter & StringWriter::format(const Fmt & format, TT value) {
         char buf[128];
-        auto tail = fmt::format_to(buf, fmt::runtime(format), value);
+        auto tail = fmt::format_to(buf, format, value);
         auto realL = tail - buf;
         if ( auto at = this->allocate(int(realL)) ) {
             memcpy(at, buf, realL);
@@ -54,25 +55,25 @@ namespace das {
         else if (&v == &SCIENTIFIC) fixed = false;
         return *this;
     }
-    StringWriter & StringWriter::operator << (char v)                 { return format("{}", v); }
-    StringWriter & StringWriter::operator << (unsigned char v)        { return format("{}", v); }
+    StringWriter & StringWriter::operator << (char v)                 { return format(FMT_COMPILE("{}"), v); }
+    StringWriter & StringWriter::operator << (unsigned char v)        { return format(FMT_COMPILE("{}"), v); }
     StringWriter & StringWriter::operator << (bool v)                 { return write(v ? "true" : "false"); }
-    StringWriter & StringWriter::operator << (int v)                  { return hex ? format("{:x}", v) : format("{}", v); }
-    StringWriter & StringWriter::operator << (long v)                 { return hex ? format("{:x}", v) : format("{}", v); }
-    StringWriter & StringWriter::operator << (long long v)            { return hex ? format("{:x}", v) : format("{}", v); }
-    StringWriter & StringWriter::operator << (unsigned v)             { return hex ? format("{:x}", v) : format("{}", v); }
-    StringWriter & StringWriter::operator << (unsigned long v)        { return hex ? format("{:x}", v) : format("{}", v); }
-    StringWriter & StringWriter::operator << (unsigned long long v)   { return hex ? format("{:x}", v) : format("{}", v); }
+    StringWriter & StringWriter::operator << (int v)                  { return hex ? format(FMT_COMPILE("{:x}"), v) : format(FMT_COMPILE("{}"), v); }
+    StringWriter & StringWriter::operator << (long v)                 { return hex ? format(FMT_COMPILE("{:x}"), v) : format(FMT_COMPILE("{}"), v); }
+    StringWriter & StringWriter::operator << (long long v)            { return hex ? format(FMT_COMPILE("{:x}"), v) : format(FMT_COMPILE("{}"), v); }
+    StringWriter & StringWriter::operator << (unsigned v)             { return hex ? format(FMT_COMPILE("{:x}"), v) : format(FMT_COMPILE("{}"), v); }
+    StringWriter & StringWriter::operator << (unsigned long v)        { return hex ? format(FMT_COMPILE("{:x}"), v) : format(FMT_COMPILE("{}"), v); }
+    StringWriter & StringWriter::operator << (unsigned long long v)   { return hex ? format(FMT_COMPILE("{:x}"), v) : format(FMT_COMPILE("{}"), v); }
     StringWriter & StringWriter::operator << (char * v)               { return write(v ? (const char*)v : ""); }
     StringWriter & StringWriter::operator << (const char * v)         { return write(v ? v : ""); }
     StringWriter & StringWriter::operator << (const string & v)       { return v.length() ? writeStr(v.c_str(), v.length()) : *this; }
     StringWriter & StringWriter::operator << (float v) {
-        if ( fixed ) return format("{:.9}", v);
+        if ( fixed ) return format(FMT_COMPILE("{:.9}"), v);
         char buf[DAS_F2S_BUFFER_SIZE];
         return writeStr(buf, size_t(float2string(buf, v) - buf));
     }
     StringWriter & StringWriter::operator << (double v) {
-        if ( fixed ) return format("{:.17}", v);
+        if ( fixed ) return format(FMT_COMPILE("{:.17}"), v);
         char buf[DAS_F2S_BUFFER_SIZE];
         return writeStr(buf, size_t(double2string(buf, v) - buf));
     }

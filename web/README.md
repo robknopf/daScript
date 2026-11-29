@@ -38,6 +38,12 @@ From `web/`, with emsdk activated:
 emcmake cmake -S . -B cmake_temp -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build cmake_temp
 ```
 
+The build writes every archive to `output/lib/`. A program that links a standalone context
+against the runtime alone links `liblibDaScript_runtime_small_lto.a` rather than
+`liblibDaScript_runtime.a`, with `-flto`: a copy of the runtime built for size, as LLVM
+bitcode (`-Oz`, and fmt without `std::locale`, `long double` or `__int128`; a `{:L}` format
+groups digits by threes with `,`).
+
 **Debug** (larger, with DWARF symbols):
 ```bash
 emcmake cmake -S . -B cmake_temp -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build cmake_temp
