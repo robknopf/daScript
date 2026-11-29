@@ -431,6 +431,22 @@ def test_standalone_emit(t : T?) {   // nolint:STYLE038 - flat list of emit subc
         t |> equal(brace_balance(source), 0, "unbalanced braces in the generated C++")
     }
 
+    t |> run("a context reaching only registry-free modules and no handled type registers nothing") @(t : T?) {
+        let files = generate_standalone_files(t, "_standalone_registry_free_fixture", out_dir)
+        t |> success(find(files.source, " // require math\n") >= 0, "math is linked")
+        t |> success(find(files.source, " // require strings\n") >= 0, "strings is linked")
+        t |> success(find(files.header, "standalone_modules.h") < 0, "no registry header: math and strings are registryFreeAtRuntime")
+        t |> success(find(files.header, "class Standalone : public Context \{") >= 0, "the context derives from Context alone")
+        t |> success(find(files.source, "DECLARE_MODULE") < 0, "no module is declared")
+    }
+
+    t |> run("a handled type of a registry-free module still registers it") @(t : T?) {
+        let files = generate_standalone_files(t, "_standalone_registry_handle_fixture", out_dir)
+        t |> success(find(files.header, "class Standalone : public StandaloneModuleScope, public Context \{") >= 0,
+            "float4x4's annotation resolves through the registry, so the context has the module scope")
+        t |> success(find(files.source, "DECLARE_MODULE(Module_Math);") >= 0, "Module_Math is declared")
+    }
+
     t |> run("a handled type alone links its module") @(t : T?) {
         let source = generate_standalone_source(t, "_standalone_handle_fixture", out_dir)
         t |> success(find(source, " // require fio_core\n") >= 0, "fio_core is linked for the FILE handle")
@@ -594,7 +610,7 @@ def test_standalone_emit(t : T?) {   // nolint:STYLE038 - flat list of emit subc
                 }
             }
         }
-        t |> success((names |> find_index("strings")) >= 0, "the fixture reaches strings, so the registration walk ran")
+        t |> success((names |> find_index("fio_core")) >= 0, "the fixture reaches fio_core, so the registration walk ran")
         t |> success((names |> find_index("rtti_core")) < 0, "rtti_core, loaded for the macro module's daslib/ast, is not registered")
         t |> success((names |> find_index("ast_core")) < 0, "ast_core, loaded for the macro module's daslib/ast, is not registered")
         remove(path_join(out_dir, "_standalone_macro_fixture.das.cpp"))

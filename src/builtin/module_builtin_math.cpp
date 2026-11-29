@@ -421,6 +421,7 @@ namespace das {
             DAS_PROFILE_SECTION("Module_Math");
             ModuleLibrary lib(this);
             lib.addBuiltInModule();
+            registryFreeAtRuntime = true;   // binds only: no runtime state, its handled types gate registration
             // constants
             addConstant(*this,"PI",(float)M_PI);
             addConstant(*this,"DBL_PI",(double)M_PI);
