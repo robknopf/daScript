@@ -1129,6 +1129,7 @@ namespace das
             DAS_PROFILE_SECTION("Module_Strings");
             ModuleLibrary lib(this);
             lib.addBuiltInModule();
+            registryFreeAtRuntime = true;   // binds only: no runtime state, its handled types gate registration
             // string builder writer
             addEnumeration(new EnumerationConversionResult());
             addAnnotation(new StringBuilderWriterAnnotation(lib));

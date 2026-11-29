@@ -251,7 +251,8 @@ Companion to `ARCHITECTURE.md` in this folder; section numbers are unique across
   walk (`runShutdownScript`) reads. Nothing reads a function by program index: AOT calls
   are direct, function pointers resolve through `fnByMangledName`, and `FillFunction`
   matches rows by AOT hash.
-- **A context links the modules the program reaches, and registers the C++ ones itself.**
+- **A context links the modules the program reaches, and registers the C++ ones itself when it
+  needs the registry.**
   `aot_cpp.das`'s `collectLinkedModules` marks the module of every used function, of every
   function a used function or global calls (`UseTypeMarker` reads the callee of each call,
   operator and `@@` address - externs carry no `used` flag of their own), and of every
@@ -283,7 +284,13 @@ Companion to `ARCHITECTURE.md` in this folder; section numbers are unique across
   `Initialize`/`Shutdown` balanced, and a second shutdown would walk a registry the first
   one deleted. The shutdown is `Module::ShutdownStandalone`. Handled types need the
   registry because `TypeInfo::resolveAnnotation` walks the bound environment's module
-  list; a context with none dereferences a null environment.
+  list; a context with none dereferences a null environment. Those and a constructor's runtime
+  state are all a running context reads the registry for, so `standaloneNeedsRegistry` registers
+  only when the program reaches a handled type, or a linked C++ module beyond the builtin one
+  without the `registryFreeAtRuntime` module flag. A module sets the flag when its constructor
+  only binds (`math`, `strings`); the generated code calls its functions directly, and the
+  registration its constructor would run - every bound function's simulate nodes - is code the
+  binary need not carry.
 - **Type definitions live in the header, once** - struct/enum definitions (the
   dependency dump plus the entry module's own `declarations` capture) are emitted into
   the `.das.h`, which the `.das.cpp` includes; the source never redefines them. They sit

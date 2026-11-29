@@ -1311,6 +1311,7 @@ namespace das
                 bool    neverInline : 1;    // `options never_inline` (ast_inline.cpp)
                 bool    fromModuleCache : 1;
                 bool    aliasingAllowed : 1;
+                bool    registryFreeAtRuntime : 1;  // its constructor only binds: a standalone context that reaches no handled type of it need not register it (daslib/ARCHITECTURE_EMIT.md)
             };
             uint32_t        moduleFlags = 0;
         };

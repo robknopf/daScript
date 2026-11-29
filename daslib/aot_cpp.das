@@ -4561,6 +4561,20 @@ def private markStructModules(var used : table<Module?>; var seen : table<Struct
 }
 
 
+def private markUsedTypes(program : ProgramPtr) : UseTypeMarker? {
+    //! The structs, enums, handled types and callee modules the runtime program reaches - its
+    //! own functions and the foreign ones it uses. The caller deletes the marker.
+    var utm = new UseTypeMarker(program := program)
+    make_visitor(*utm) $(adapter) {
+        visit(program, adapter)
+        var foreign <- foreignUsedFunctions(program, false)
+        for (fn in foreign) {
+            visit(fn, adapter)
+        }
+    }
+    return utm
+}
+
 def private collectUsedModules(program : ProgramPtr) : table<Module?> {
     //! Modules owning a function (externs included), struct, enum or handled type the runtime
     //! program still reaches.
@@ -4572,14 +4586,7 @@ def private collectUsedModules(program : ProgramPtr) : table<Module?> {
             }
         })
     })
-    var utm = new UseTypeMarker(program := program)
-    make_visitor(*utm) $(adapter) {
-        visit(program, adapter)
-        var foreign <- foreignUsedFunctions(program, false)
-        for (fn in foreign) {
-            visit(fn, adapter)
-        }
-    }
+    var utm = markUsedTypes(program)
     var seenStructs : table<Structure?>
     for (st in keys(utm.useStructs)) {
         markStructModules(used, seenStructs, st)
@@ -4673,10 +4680,27 @@ def public collectLinkedModules(program : ProgramPtr) : table<Module?> {
     return <- linked
 }
 
+def private standaloneNeedsRegistry(program : ProgramPtr; cppModules : array<Module?>) : bool {
+    //! A context reads the registry for handled-type annotations and constructor state, so it
+    //! needs one when the program reaches a handled type, or a C++ module beyond the builtin one
+    //! without `registryFreeAtRuntime` (ARCHITECTURE_EMIT.md, "registers the C++ ones itself").
+    for (mod in cppModules) {
+        if (mod.cppClassName != "Module_BuiltIn" && !mod.moduleFlags.registryFreeAtRuntime) {
+            return true
+        }
+    }
+    var utm = markUsedTypes(program)
+    let reachesHandle = !empty(utm.useHandles)
+    unsafe {
+        delete utm
+    }
+    return reachesHandle
+}
+
 def public standaloneModuleRegistration(program : ProgramPtr) : array<StandaloneModuleEntry> {
     //! The C++ modules a standalone context registers: the builtin set first in
     //! `DEFAULT_MODULE_ORDER`, then the rest dependencies-first; the rank orders the same way
-    //! across TUs. Empty when the program reaches no C++ module beyond the builtin one.
+    //! across TUs. Empty when the program needs no registry (`standaloneNeedsRegistry`).
     let linked <- collectLinkedModules(program)
     var ordered : array<StandaloneModuleEntry>
     var visited : table<Module?>
@@ -4686,7 +4710,7 @@ def public standaloneModuleRegistration(program : ProgramPtr) : array<Standalone
             cppModules |> push(mod)
         }
     })
-    if (length(cppModules) <= 1) {
+    if (length(cppModules) <= 1 || !standaloneNeedsRegistry(program, cppModules)) {
         return <- ordered
     }
     ordered |> reserve(length(cppModules))
