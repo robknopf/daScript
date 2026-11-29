@@ -242,7 +242,7 @@ function(das_pin_wasm_archives dir)
     endforeach()
 endfunction()
 das_pin_wasm_archives(${CMAKE_CURRENT_SOURCE_DIR}/..)
-set_target_properties(libDaScript_runtime PROPERTIES
+set_target_properties(libDaScript_runtime libDaScript_runtime_small_lto PROPERTIES
     EXCLUDE_FROM_ALL FALSE)
 
 # Copy web UI assets to output at build time. The OpenGL deferred-shading sample

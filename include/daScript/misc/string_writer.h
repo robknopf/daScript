@@ -28,7 +28,7 @@ namespace das {
         virtual void append(const char * s, int l) = 0;
         virtual void output() = 0;
     public:
-        template <typename TT> StringWriter & format(const char * format, TT value);
+        template <typename Fmt, typename TT> StringWriter & format(const Fmt & format, TT value);
         StringWriter & writeStr(const char * st, size_t len);
         StringWriter & writeChars(char ch, size_t len);
         StringWriter & write(const char * stst);
