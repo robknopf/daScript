@@ -1393,15 +1393,20 @@ SETUP_LIBDASCRIPT(libDaScriptDyn_runtime ON ON LIBDASCRIPT_RUNTIME_SRC DAS_EXPOR
 
 # A web release links a standalone context against the runtime alone, so on wasm the runtime
 # is also built for size, as LLVM bitcode for a release linked with -flto: -Oz, and fmt
-# without std::locale, long double or __int128. The interpreter-hosting targets keep
-# libDaScript_runtime, built for speed.
+# without std::locale, long double or __int128; and without the diagnostics a shipped page has
+# no use for (the heap's leak report, allocation tracking, a panic's stack walk), which a
+# program linking it must be compiled without too: allocation tracking changes the heap's
+# layout. The interpreter-hosting targets keep libDaScript_runtime, built for speed.
 IF(EMSCRIPTEN)
     SETUP_LIBDASCRIPT(libDaScript_runtime_small_lto OFF ON LIBDASCRIPT_RUNTIME_SRC DAS_EXPORTS)
     target_compile_options(libDaScript_runtime_small_lto PRIVATE -Oz -flto)
     target_compile_definitions(libDaScript_runtime_small_lto PRIVATE
         FMT_STATIC_THOUSANDS_SEPARATOR=','
         FMT_USE_LONG_DOUBLE=0
-        FMT_USE_INT128=0)
+        FMT_USE_INT128=0
+        DAS_HEAP_REPORT=0
+        DAS_TRACK_ALLOCATIONS=0
+        DAS_ENABLE_STACK_WALK=0)
 ENDIF()
 
 SETUP_LIBDASCRIPT(libDaScript OFF OFF LIBDASCRIPT_COMPILER_SRC DAS_CC_EXPORTS)
