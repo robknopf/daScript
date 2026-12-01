@@ -42,7 +42,10 @@ The build writes every archive to `output/lib/`. A program that links a standalo
 against the runtime alone links `liblibDaScript_runtime_small_lto.a` rather than
 `liblibDaScript_runtime.a`, with `-flto`: a copy of the runtime built for size, as LLVM
 bitcode (`-Oz`, and fmt without `std::locale`, `long double` or `__int128`; a `{:L}` format
-groups digits by threes with `,`).
+groups digits by threes with `,`). It also leaves out the heap's leak report, allocation
+tracking and a panic's stack walk, so the program's own C++ must be compiled with the same
+`-DDAS_HEAP_REPORT=0 -DDAS_TRACK_ALLOCATIONS=0 -DDAS_ENABLE_STACK_WALK=0`: allocation tracking
+changes the heap's layout, and a mismatch links cleanly and misbehaves.
 
 **Debug** (larger, with DWARF symbols):
 ```bash
