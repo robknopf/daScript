@@ -397,7 +397,7 @@ namespace das {
             "builtIn", "promoted", "isPublic", "isModule", "isSolidContext",
             "fromExtraDependency", "doNotAllowUnsafe",
             "wasParsedNameless", "visibleEverywhere", "allowPodInscope",
-            "neverInline", "fromModuleCache", "aliasingAllowed"
+            "neverInline", "fromModuleCache", "fromBinary", "aliasingAllowed"
         };
         return ft;
     }
